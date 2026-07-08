@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-void-900 text-slate-200 font-sans;
+    background-image: radial-gradient(1200px 620px at 50% -8%, rgba(56, 216, 255, 0.14), transparent 62%),
+      radial-gradient(900px 500px at 88% 8%, rgba(255, 63, 196, 0.1), transparent 60%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(56, 216, 255, 0.3);
+    color: #eafcff;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+  /* Thin, on-brand scrollbars. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 216, 255, 0.35) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(56, 216, 255, 0.3);
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  /* Frosted holographic panel. */
+  .glass {
+    @apply relative rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  }
+  .glass-strong {
+    @apply relative rounded-2xl border border-aura-300/20 bg-void-700/60 backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), 0 30px 70px -30px rgba(0, 0, 0, 0.95);
+  }
+
+  /* HUD corner brackets — decorate any relatively-positioned element. */
+  .hud-corners::before,
+  .hud-corners::after {
+    content: "";
+    @apply pointer-events-none absolute h-3 w-3 border-aura-300/70;
+  }
+  .hud-corners::before {
+    @apply left-2 top-2 border-l-2 border-t-2;
+  }
+  .hud-corners::after {
+    @apply bottom-2 right-2 border-b-2 border-r-2;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 18px rgba(56, 216, 255, 0.55);
+  }
+  .text-glow-plasma {
+    text-shadow: 0 0 18px rgba(255, 63, 196, 0.55);
+  }
+
+  .label-mono {
+    @apply font-mono text-[10px] uppercase tracking-[0.25em] text-aura-200/70;
+  }
+}
+
+@layer utilities {
+  .bg-grid {
+    background-image: linear-gradient(rgba(56, 216, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 216, 255, 0.07) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 80%);
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 80%);
+  }
+
+  /* CRT-ish scanline sheen for the camera stage. */
+  .scanlines::after {
+    content: "";
+    @apply pointer-events-none absolute inset-0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 2px,
+      transparent 4px
+    );
+    mix-blend-mode: overlay;
+  }
+
+  .animate-delay-100 { animation-delay: 0.1s; }
+  .animate-delay-200 { animation-delay: 0.2s; }
+  .animate-delay-300 { animation-delay: 0.3s; }
+
+  .mirror-x { transform: scaleX(-1); }
+}
