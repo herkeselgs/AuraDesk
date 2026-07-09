@@ -1,29 +1,29 @@
-import { Camera, ScanEye, Gamepad2, Award } from "lucide-react";
+import { Target, Swords, Shield, Award } from "lucide-react";
 
 const STEPS = [
   {
-    icon: Camera,
+    icon: Target,
     step: "01",
-    title: "Grant camera access",
-    body: "Click start and allow your webcam. Everything runs locally — no account, no upload.",
+    title: "Commit to a task",
+    body: "Name what you're doing, pick a duration and intensity. This is your commitment for the run.",
   },
   {
-    icon: ScanEye,
+    icon: Swords,
     step: "02",
-    title: "The HUD locks on",
-    body: "On-device vision models calibrate and a cyberpunk overlay snaps onto your real desk.",
+    title: "Battle starts",
+    body: "Allow your webcam (100% on-device), the shield charges, and the arena locks onto your desk.",
   },
   {
-    icon: Gamepad2,
+    icon: Shield,
     step: "03",
-    title: "Focus to play",
-    body: "Stay locked in to charge your companion and build streaks. Distractions trigger live events.",
+    title: "Defend your focus",
+    body: "Stay present to build a combo. Grab your phone and a monster attacks your shield until you stop.",
   },
   {
     icon: Award,
     step: "04",
-    title: "Get your recap",
-    body: "End the run for a ranked results screen with a focus timeline, XP, and achievements.",
+    title: "Get ranked",
+    body: "End for an S–D rank, a shield timeline marking every breach, and a task-completion check.",
   },
 ];
 
@@ -34,7 +34,7 @@ export function HowItWorks() {
         <div className="mx-auto max-w-2xl text-center">
           <span className="label-mono">The loop</span>
           <h2 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
-            From webcam to focus game in seconds
+            From task to focus battle in seconds
           </h2>
         </div>
 

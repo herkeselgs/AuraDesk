@@ -23,15 +23,18 @@ const COMMIT_INTERVAL_MS = 66; // ~15 Hz UI commits
 
 // Events that warrant an immediate store push (drive full-screen FX / feed).
 const NOTABLE: ReadonlySet<string> = new Set([
-  "phone_detected",
-  "level_up",
-  "evolution",
-  "hydration",
-  "left_desk",
-  "returned",
+  "battle_start",
+  "breach_start",
+  "breach_cleared",
+  "afk_danger",
+  "afk_recovered",
+  "combo_milestone",
   "streak_milestone",
+  "level_up",
+  "corruption",
+  "hydration",
+  "drift_warning",
   "posture_warning",
-  "session_start",
 ]);
 
 export function useFocusSession() {
@@ -257,6 +260,29 @@ export function useFocusSession() {
   const retry = useCallback(() => {
     void start();
   }, [start]);
+
+  // Honest visibility handling: a hidden tab throttles rAF and stops frame
+  // processing, so camera focus-tracking can't be trusted. Auto-pause the run
+  // and flag it unverified instead of pretending it kept working.
+  useEffect(() => {
+    const onVisibility = () => {
+      const st = store.getState();
+      if (document.hidden) {
+        st.setHidden(true);
+        if (st.phase === "running") {
+          pausedRef.current = true;
+          gameRef.current?.pause(performance.now());
+          gameRef.current?.markUnverified();
+          videoRef.current?.pause();
+          st.setPhase("paused");
+        }
+      } else {
+        st.setHidden(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [store]);
 
   // Cleanup on unmount.
   useEffect(() => {

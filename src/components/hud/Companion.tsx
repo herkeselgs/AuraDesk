@@ -24,9 +24,9 @@ export function Companion({ mood, stage, energy, size = 190, className }: Compan
   const color = meta.color;
 
   // Motion character per mood.
-  const bob = mood === "sleeping" ? 2 : mood === "alert" ? 10 : 6;
-  const bobDur = mood === "alert" ? 0.5 : mood === "charging" ? 1.6 : 3;
-  const shake = mood === "alert" ? 3 : mood === "worried" ? 1.5 : 0;
+  const bob = mood === "sleeping" ? 2 : mood === "panic" ? 10 : 6;
+  const bobDur = mood === "panic" ? 0.5 : mood === "charging" ? 1.6 : 3;
+  const shake = mood === "panic" ? 3 : mood === "worried" ? 1.5 : 0;
 
   const rings = stage + 1;
   const energyGlow = 0.35 + (energy / 100) * 0.5;
@@ -167,7 +167,7 @@ function Face({ mood, color }: { mood: CompanionMood; color: string }) {
     );
   }
 
-  if (mood === "alert") {
+  if (mood === "panic") {
     return (
       <g fill={dark}>
         <circle cx="90" cy={eyeY} r="4.5" />

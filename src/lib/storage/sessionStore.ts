@@ -42,6 +42,12 @@ export function deleteSession(id: string): SessionRecord[] {
   return next;
 }
 
+export function updateSession(id: string, patch: Partial<SessionRecord>): SessionRecord[] {
+  const next = loadSessions().map((s) => (s.id === id ? { ...s, ...patch } : s));
+  persist(next);
+  return next;
+}
+
 function persist(records: SessionRecord[]) {
   if (typeof window === "undefined") return;
   try {
@@ -63,23 +69,33 @@ function isValidRecord(r: unknown): r is SessionRecord {
 export interface HistoryStats {
   totalSessions: number;
   totalFocusMinutes: number;
-  avgFocus: number;
+  avgFocusRatio: number; // 0..100
+  totalBreaches: number;
   bestStreakSeconds: number;
   totalXp: number;
 }
 
 export function computeHistoryStats(records: SessionRecord[]): HistoryStats {
   if (!records.length) {
-    return { totalSessions: 0, totalFocusMinutes: 0, avgFocus: 0, bestStreakSeconds: 0, totalXp: 0 };
+    return {
+      totalSessions: 0,
+      totalFocusMinutes: 0,
+      avgFocusRatio: 0,
+      totalBreaches: 0,
+      bestStreakSeconds: 0,
+      totalXp: 0,
+    };
   }
   const totalFocusMs = records.reduce((sum, r) => sum + r.durationMs * r.focusedRatio, 0);
-  const avgFocus = records.reduce((sum, r) => sum + r.avgFocus, 0) / records.length;
+  const avgRatio = records.reduce((sum, r) => sum + r.focusedRatio, 0) / records.length;
   const bestStreak = records.reduce((m, r) => Math.max(m, r.bestStreakSeconds), 0);
   const totalXp = records.reduce((sum, r) => sum + r.xpEarned, 0);
+  const totalBreaches = records.reduce((sum, r) => sum + r.breaches, 0);
   return {
     totalSessions: records.length,
     totalFocusMinutes: Math.round(totalFocusMs / 60000),
-    avgFocus: Math.round(avgFocus),
+    avgFocusRatio: Math.round(avgRatio * 100),
+    totalBreaches,
     bestStreakSeconds: bestStreak,
     totalXp,
   };

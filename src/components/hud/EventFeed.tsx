@@ -3,31 +3,34 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Smartphone,
+  ShieldCheck,
   EyeOff,
   DoorOpen,
+  LogIn,
   Droplets,
   Armchair,
-  Sparkles,
   ArrowUpCircle,
   Zap,
-  LogIn,
-  Activity,
+  Swords,
+  ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 import type { GameEvent, GameEventType, EventSeverity } from "@/lib/game/types";
 
 const ICONS: Record<GameEventType, LucideIcon> = {
-  phone_detected: Smartphone,
-  looked_away: EyeOff,
-  left_desk: DoorOpen,
-  returned: LogIn,
+  battle_start: Swords,
+  breach_start: Smartphone,
+  breach_cleared: ShieldCheck,
+  afk_danger: DoorOpen,
+  afk_recovered: LogIn,
+  drift_warning: EyeOff,
+  combo_milestone: Zap,
+  streak_milestone: Zap,
   hydration: Droplets,
   posture_warning: Armchair,
-  posture_bonus: Armchair,
-  streak_milestone: Zap,
   level_up: ArrowUpCircle,
-  evolution: Sparkles,
-  session_start: Activity,
+  corruption: ShieldAlert,
+  shield_restored: ShieldCheck,
 };
 
 const SEVERITY: Record<EventSeverity, string> = {
@@ -43,7 +46,7 @@ export function EventFeed({ events }: { events: GameEvent[] }) {
     <div className="flex flex-col gap-1.5">
       <AnimatePresence initial={false}>
         {visible.map((e) => {
-          const Icon = ICONS[e.type] ?? Activity;
+          const Icon = ICONS[e.type] ?? Zap;
           const color = SEVERITY[e.severity];
           return (
             <motion.div

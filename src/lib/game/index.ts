@@ -4,6 +4,9 @@ export { resolveMood, STAGE_META, MOOD_META } from "./companion";
 export type { CompanionInput } from "./companion";
 export {
   TUNING,
+  INTENSITY,
+  COMBO_TIERS,
+  comboMultiplier,
   xpForLevel,
   levelFromXp,
   levelProgress,
@@ -12,3 +15,4 @@ export {
   rankFromGrade,
   RANK_META,
 } from "./scoring";
+export type { IntensitySpec, RankInput } from "./scoring";

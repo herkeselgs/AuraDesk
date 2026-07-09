@@ -30,11 +30,11 @@ export function LoadingScreen({ requesting }: { requesting?: boolean }) {
 
       <div>
         <h2 className="font-display text-2xl font-extrabold text-white text-glow">
-          {requesting ? "Requesting camera…" : "Calibrating optics"}
+          {requesting ? "Requesting camera…" : "Preparing the arena"}
         </h2>
         <p className="mt-1 text-sm text-slate-400">
           {requesting
-            ? "Allow camera access to enter your desk-world."
+            ? "Allow camera access to enter the arena."
             : "Loading on-device vision models. First run may take a moment."}
         </p>
       </div>

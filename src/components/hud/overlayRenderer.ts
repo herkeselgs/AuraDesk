@@ -15,14 +15,29 @@ interface DrawParams {
   time: number;
 }
 
+import type { BattleState } from "@/lib/game/types";
+
 const COLORS = {
   focused: "#38ffce",
-  idle: "#38d8ff",
-  distracted: "#ffcc33",
-  away: "#5b6b9a",
+  charging: "#38d8ff",
+  recovering: "#7ce9ff",
+  drifting: "#ffcc33",
+  afk: "#5b6b9a",
+  breach: "#ff4d6d",
+  corrupted: "#ff3fc4",
   danger: "#ff4d6d",
   drink: "#7ce9ff",
   work: "#4a5a86",
+};
+
+const RETICLE_COLOR: Record<BattleState, string> = {
+  focused: COLORS.focused,
+  charging: COLORS.charging,
+  recovering: COLORS.recovering,
+  drifting: COLORS.drifting,
+  afk: COLORS.afk,
+  breach: COLORS.breach,
+  corrupted: COLORS.corrupted,
 };
 
 export function drawOverlay(ctx: CanvasRenderingContext2D, p: DrawParams) {
@@ -40,15 +55,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, p: DrawParams) {
     const y = b.y * height;
     const w = b.width * width;
     const h = b.height * height;
-    const state = p.game.focusState;
-    const color =
-      state === "focused"
-        ? COLORS.focused
-        : state === "distracted"
-          ? COLORS.distracted
-          : state === "away"
-            ? COLORS.away
-            : COLORS.idle;
+    const color = RETICLE_COLOR[p.game.battleState] ?? COLORS.focused;
     drawReticle(ctx, x, y, w, h, color, signal.attention, time);
   }
 

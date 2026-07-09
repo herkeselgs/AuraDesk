@@ -2,8 +2,8 @@
 
 /**
  * Global UI store. Intentionally a thin container of committed state — the
- * real-time loop (vision + engine) lives in `useFocusSession` and pushes into
- * here at a throttled rate so 60fps CV work never triggers 60fps React renders.
+ * real-time battle loop lives in `useFocusSession` and pushes into here at a
+ * throttled rate so 60fps CV work never triggers 60fps React renders.
  */
 import { create } from "zustand";
 import { emptySnapshot } from "@/lib/vision";
@@ -21,10 +21,11 @@ import {
   deleteSession,
   loadSessions,
   saveSession,
+  updateSession,
 } from "@/lib/storage/sessionStore";
 
 export type SessionPhase =
-  | "setup"
+  | "commit"
   | "requesting"
   | "loading"
   | "running"
@@ -39,32 +40,36 @@ export interface CameraError {
   message: string;
 }
 
-function idleGameState(config: SessionConfig): GameState {
+export function idleGameState(config: SessionConfig): GameState {
   return {
     running: false,
     startedAt: 0,
     elapsedMs: 0,
-    focusScore: 0,
-    focusState: "idle",
-    postureScore: 60,
-    hydration: 78,
-    shield: 30,
-    xp: 0,
-    level: 1,
+    battleState: "charging",
+    shield: 100,
+    focus: 0,
+    combo: 0,
+    comboPeak: 0,
+    comboMultiplier: 1,
     streakSeconds: 0,
     bestStreakSeconds: 0,
-    distractions: 0,
-    hydrationCount: 0,
-    awaySeconds: 0,
-    companion: { mood: "idle", energy: 20, stage: 0, name: config.companionName },
+    breachActive: false,
+    breaches: 0,
+    corrupted: false,
+    unverified: false,
+    hydration: 70,
+    postureScore: 60,
+    xp: 0,
+    level: 1,
+    companion: { mood: "idle", energy: 30, stage: 0, name: config.companionName },
     events: [],
     focusedMs: 0,
-    awayMs: 0,
-    distractedMs: 0,
+    breachMs: 0,
+    afkMs: 0,
     focusSum: 0,
     focusSamples: 0,
-    peakFocus: 0,
     timeline: [],
+    breachMarks: [],
   };
 }
 
@@ -75,11 +80,13 @@ interface AuraStore {
   signal: SignalSnapshot;
   loadProgress: VisionLoadProgress;
   cameraError: CameraError | null;
-  /** True when running against the simulated source (no real webcam). */
   simulated: boolean;
+  /** Compact "focus guard" mode — small always-visible HUD. */
+  compact: boolean;
+  /** Tab hidden — camera tracking can't be trusted while hidden. */
+  hidden: boolean;
   record: SessionRecord | null;
   sessions: SessionRecord[];
-  /** Last notable event, used to trigger full-screen FX. */
   lastEvent: GameEvent | null;
 
   setPhase: (phase: SessionPhase) => void;
@@ -87,23 +94,28 @@ interface AuraStore {
   setLoadProgress: (p: VisionLoadProgress) => void;
   setCameraError: (e: CameraError | null) => void;
   setSimulated: (v: boolean) => void;
+  setCompact: (v: boolean) => void;
+  setHidden: (v: boolean) => void;
   commit: (game: GameState, signal: SignalSnapshot) => void;
   pushEvent: (event: GameEvent) => void;
   finishSession: (record: SessionRecord) => void;
+  setRecordCompleted: (completed: boolean) => void;
   loadHistory: () => void;
   deleteRecord: (id: string) => void;
   clearHistory: () => void;
-  resetToSetup: () => void;
+  resetToCommit: () => void;
 }
 
 export const useAuraStore = create<AuraStore>((set, get) => ({
-  phase: "setup",
+  phase: "commit",
   config: DEFAULT_SESSION_CONFIG,
   game: idleGameState(DEFAULT_SESSION_CONFIG),
   signal: emptySnapshot(),
   loadProgress: { face: false, pose: false, object: false },
   cameraError: null,
   simulated: false,
+  compact: false,
+  hidden: false,
   record: null,
   sessions: [],
   lastEvent: null,
@@ -112,20 +124,29 @@ export const useAuraStore = create<AuraStore>((set, get) => ({
   setConfig: (patch) =>
     set((s) => {
       const config = { ...s.config, ...patch };
-      // Keep the idle companion name in sync before a run starts.
-      const game = s.phase === "setup" ? idleGameState(config) : s.game;
+      const game = s.phase === "commit" ? idleGameState(config) : s.game;
       return { config, game };
     }),
   setLoadProgress: (loadProgress) => set({ loadProgress }),
   setCameraError: (cameraError) => set({ cameraError }),
   setSimulated: (simulated) => set({ simulated }),
+  setCompact: (compact) => set({ compact }),
+  setHidden: (hidden) => set({ hidden }),
   commit: (game, signal) => set({ game, signal }),
   pushEvent: (lastEvent) => set({ lastEvent }),
 
   finishSession: (record) => {
     const sessions = saveSession(record);
-    set({ record, sessions, phase: "finished" });
+    set({ record, sessions, phase: "finished", compact: false });
   },
+
+  setRecordCompleted: (completed) =>
+    set((s) => {
+      if (!s.record) return {};
+      const record = { ...s.record, completed };
+      const sessions = updateSession(record.id, { completed });
+      return { record, sessions };
+    }),
 
   loadHistory: () => set({ sessions: loadSessions() }),
   deleteRecord: (id) => set({ sessions: deleteSession(id) }),
@@ -134,13 +155,15 @@ export const useAuraStore = create<AuraStore>((set, get) => ({
     set({ sessions: [] });
   },
 
-  resetToSetup: () =>
+  resetToCommit: () =>
     set((s) => ({
-      phase: "setup",
+      phase: "commit",
       game: idleGameState(s.config),
       signal: emptySnapshot(),
       cameraError: null,
       simulated: false,
+      compact: false,
+      hidden: false,
       record: null,
       lastEvent: null,
       loadProgress: { face: false, pose: false, object: false },

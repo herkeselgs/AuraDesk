@@ -10,17 +10,17 @@ export function Hero() {
         {/* Copy */}
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-aura-300/25 bg-aura-300/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-aura-200">
-            <Sparkles size={12} /> Camera-based focus game
+            <Sparkles size={12} /> Camera-based focus battle
           </span>
           <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
-            Turn your desk into a{" "}
+            Make distraction a{" "}
             <span className="bg-gradient-to-r from-aura-200 via-aura-300 to-plasma-300 bg-clip-text text-transparent">
-              focus game.
+              monster you can beat.
             </span>
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300/90">
-            AuraDesk reads your webcam in real time and overlays a cyberpunk HUD on your reality. Stay
-            focused to charge an AI companion — glance at your phone and a distraction attack strikes.
+            AuraDesk reads your webcam in real time. Commit to a task, defend your shield, and the moment
+            you pick up your phone a monster attacks and drains it. Stay present to build a combo and rank up.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -28,7 +28,7 @@ export function Hero() {
               href="/focus"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-aura-300 px-7 py-3.5 font-display text-base font-bold uppercase tracking-wider text-void-900 shadow-glow transition-all hover:bg-aura-200 hover:shadow-glow-lg"
             >
-              <Play size={18} className="fill-current" /> Start Focus Run
+              <Play size={18} className="fill-current" /> Start Focus Battle
             </Link>
             <a
               href="#how"
@@ -56,7 +56,7 @@ export function Hero() {
           <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-tr from-aura-400/20 via-transparent to-plasma-500/20 blur-2xl" />
           <HudPreview />
           <p className="mt-3 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">
-            ↑ Live simulation — this is the actual HUD engine running
+            ↑ Live battle — the actual engine, watch the phone breach hit
           </p>
         </div>
       </div>

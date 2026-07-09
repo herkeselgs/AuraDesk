@@ -9,16 +9,16 @@ export function CtaFooter() {
         <div className="pointer-events-none absolute inset-0 bg-radial-aura" />
         <div className="relative mx-auto max-w-3xl px-5 py-20 text-center lg:py-28">
           <h2 className="font-display text-3xl font-extrabold text-white text-glow sm:text-5xl">
-            Your next focus run is a click away.
+            Your next focus battle is a click away.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-slate-300/90">
-            No setup. No account. Just you, your desk, and a companion that grows with your focus.
+            No setup. No account. Just you, your task, and a distraction monster to defeat.
           </p>
           <Link
             href="/focus"
             className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-aura-300 px-8 py-4 font-display text-lg font-bold uppercase tracking-wider text-void-900 shadow-glow-lg transition-all hover:bg-aura-200"
           >
-            <Play size={20} className="fill-current" /> Enter AuraDesk
+            <Play size={20} className="fill-current" /> Enter the Arena
           </Link>
         </div>
       </section>

@@ -1,21 +1,17 @@
 /**
  * Shared type contracts for AuraDesk.
  *
- * These types form the boundary between the three main layers:
+ * The app is a "Focus Battle": you commit to a task, and your real attention
+ * defends a shield. These types form the boundary between the three layers:
  *   vision  -> produces `SignalSnapshot`
- *   game    -> consumes snapshots, produces `GameState` + `GameEvent`s
+ *   game    -> consumes snapshots, drives the battle -> `GameState` + events
  *   ui      -> renders `GameState` / `SignalSnapshot`
- *
- * Keeping this contract explicit is what lets the game engine stay a pure
- * function of "signals in, state out" — and lets us swap the real webcam
- * signal source for a simulated one without touching game logic.
  */
 
 // ---------------------------------------------------------------------------
 // Geometry
 // ---------------------------------------------------------------------------
 
-/** Axis-aligned box in normalized [0..1] video coordinates. */
 export interface BBox {
   x: number;
   y: number;
@@ -23,7 +19,6 @@ export interface BBox {
   height: number;
 }
 
-/** Normalized 2D point in [0..1] video coordinates. */
 export interface Point2D {
   x: number;
   y: number;
@@ -36,9 +31,7 @@ export interface Point2D {
 export type ObjectKind = "phone" | "drink" | "work" | "other";
 
 export interface DetectedObject {
-  /** Raw category id from the detector (e.g. "cell phone"). */
   category: string;
-  /** Friendly display label. */
   label: string;
   score: number;
   box: BBox;
@@ -47,44 +40,28 @@ export interface DetectedObject {
 
 export type PostureState = "good" | "slouching" | "unknown";
 
-/**
- * A single fused, smoothed snapshot of everything the vision engine currently
- * believes about the scene. Emitted on every animation frame; individual
- * detectors update it at their own cadence.
- */
 export interface SignalSnapshot {
   timestamp: number;
-  /** Whether a live camera signal source is driving this snapshot. */
   live: boolean;
 
-  // Presence & attention
   present: boolean;
   faceConfidence: number;
-  /** Head yaw in degrees (+ looking to their right). */
   yaw: number;
-  /** Head pitch in degrees (+ looking down). */
   pitch: number;
-  /** 0..1 smoothed estimate that the user is attending to the screen. */
   attention: number;
   lookingAway: boolean;
 
-  // Posture
   posture: PostureState;
-  /** 0..1, 1 = upright & aligned. */
   postureScore: number;
   poseAvailable: boolean;
 
-  // Motion / fidget
-  /** 0..1 normalized movement estimate. */
   motion: number;
 
-  // Objects
   phonePresent: boolean;
   phoneScore: number;
   drinkPresent: boolean;
   objects: DetectedObject[];
 
-  // Overlay geometry
   faceBox: BBox | null;
 }
 
@@ -97,38 +74,70 @@ export type CompanionMood =
   | "charging"
   | "happy"
   | "worried"
-  | "alert"
+  | "panic"
   | "sleeping";
 
-/** Evolution stages the companion progresses through as the user levels up. */
 export type CompanionStage = 0 | 1 | 2 | 3;
 
 export interface CompanionState {
   mood: CompanionMood;
-  /** 0..100 — drains when away/distracted, charges when focused. */
   energy: number;
   stage: CompanionStage;
   name: string;
 }
 
 // ---------------------------------------------------------------------------
+// Battle
+// ---------------------------------------------------------------------------
+
+/** Difficulty preset — scales penalties, combo rules, and rank strictness. */
+export type Intensity = "chill" | "normal" | "hardcore";
+
+/**
+ * The single battle state that drives every mechanic and visual.
+ *  charging   — battle-start cinematic; shield charges, no penalties
+ *  focused    — present & attending; combo climbs, shield holds/regens
+ *  drifting   — present but looking away; focus & combo bleed
+ *  breach     — PHONE DETECTED; a monster attacks and drains the shield
+ *  afk        — user absent; danger, shield drains, companion dormant
+ *  recovering — just cleared a breach/AFK; shield restabilizes briefly
+ *  corrupted  — shield hit 0; playable but rank-capped, glitch overlay
+ */
+export type BattleState =
+  | "charging"
+  | "focused"
+  | "drifting"
+  | "breach"
+  | "afk"
+  | "recovering"
+  | "corrupted";
+
+/** A single logged distraction breach, for the recap timeline. */
+export interface BreachRecord {
+  /** Position 0..1 through the session when the breach began. */
+  at: number;
+  durationMs: number;
+  shieldLost: number;
+}
+
+// ---------------------------------------------------------------------------
 // Game state & events
 // ---------------------------------------------------------------------------
 
-export type FocusState = "focused" | "distracted" | "away" | "idle";
-
 export type GameEventType =
-  | "phone_detected"
-  | "looked_away"
-  | "left_desk"
-  | "returned"
+  | "battle_start"
+  | "breach_start"
+  | "breach_cleared"
+  | "afk_danger"
+  | "afk_recovered"
+  | "drift_warning"
+  | "combo_milestone"
+  | "streak_milestone"
   | "hydration"
   | "posture_warning"
-  | "posture_bonus"
-  | "streak_milestone"
   | "level_up"
-  | "evolution"
-  | "session_start";
+  | "corruption"
+  | "shield_restored";
 
 export type EventSeverity = "good" | "info" | "warn" | "danger";
 
@@ -145,24 +154,32 @@ export interface GameState {
   running: boolean;
   startedAt: number;
   elapsedMs: number;
+  battleState: BattleState;
 
-  // Live scores
-  focusScore: number; // 0..100 smoothed
-  focusState: FocusState;
-  postureScore: number; // 0..100 smoothed
-  hydration: number; // 0..100
-  shield: number; // 0..100 — soaks distraction hits
+  // Hero meters
+  shield: number; // 0..100 — the thing you defend
+  focus: number; // 0..100 smoothed attention
+
+  // Combo / streak
+  combo: number; // consecutive focused seconds
+  comboPeak: number;
+  comboMultiplier: number;
+  streakSeconds: number;
+  bestStreakSeconds: number;
+
+  // Breach lifecycle
+  breachActive: boolean;
+  breaches: number;
+  corrupted: boolean;
+  unverified: boolean;
+
+  // Secondary systems
+  hydration: number;
+  postureScore: number;
 
   // Progression
   xp: number;
   level: number;
-  streakSeconds: number;
-  bestStreakSeconds: number;
-
-  // Counters
-  distractions: number;
-  hydrationCount: number;
-  awaySeconds: number;
 
   // Companion
   companion: CompanionState;
@@ -170,14 +187,14 @@ export interface GameState {
   // Feed
   events: GameEvent[];
 
-  // Aggregates for the results screen
+  // Aggregates for recap
   focusedMs: number;
-  awayMs: number;
-  distractedMs: number;
+  breachMs: number;
+  afkMs: number;
   focusSum: number;
   focusSamples: number;
-  peakFocus: number;
-  timeline: number[]; // downsampled focus history for the recap chart
+  timeline: number[]; // downsampled shield history for the recap chart
+  breachMarks: number[]; // normalized 0..1 positions of breaches
 }
 
 // ---------------------------------------------------------------------------
@@ -192,18 +209,26 @@ export interface SessionRecord {
   endedAt: number;
   durationMs: number;
   goalMinutes: number;
-  avgFocus: number;
-  peakFocus: number;
-  focusedRatio: number; // 0..1 share of time focused
-  distractions: number;
-  hydrationCount: number;
+  task: string;
+  intensity: Intensity;
+
+  shieldRetained: number;
+  focusedRatio: number;
+  breaches: number;
+  comboPeak: number;
   bestStreakSeconds: number;
+  hydrationCount: number;
   xpEarned: number;
   level: number;
   rank: Rank;
+  corrupted: boolean;
+  unverified: boolean;
+  completed: boolean | null; // task-completion checkbox (null = unanswered)
+
   companionStage: CompanionStage;
   companionName: string;
   timeline: number[];
+  breachMarks: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +236,9 @@ export interface SessionRecord {
 // ---------------------------------------------------------------------------
 
 export interface SessionConfig {
+  task: string;
   goalMinutes: number;
+  intensity: Intensity;
   detectObjects: boolean;
   detectPose: boolean;
   mirror: boolean;
@@ -219,7 +246,9 @@ export interface SessionConfig {
 }
 
 export const DEFAULT_SESSION_CONFIG: SessionConfig = {
+  task: "",
   goalMinutes: 25,
+  intensity: "normal",
   detectObjects: true,
   detectPose: true,
   mirror: true,
